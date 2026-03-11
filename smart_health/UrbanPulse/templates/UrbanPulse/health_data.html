@@ -1,0 +1,201 @@
+{% extends 'UrbanPulse/base.html' %}
+{% load static %}
+
+{% block title %}Health Data - UrbanPulse{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="header-titles">
+        <h1>Historical Health Data</h1>
+        <p class="subtitle">Deep dive into your wearable metrics and health trends.</p>
+    </div>
+    <div class="header-actions">
+        <select id="timeframeSelect" class="form-control" style="width: auto; padding: 8px 32px 8px 16px;">
+            <option value="7">Last 7 Days</option>
+            <option value="30">Last 30 Days</option>
+            <option value="365">This Year</option>
+        </select>
+    </div>
+</div>
+
+<div class="grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 24px; margin-top: 24px;">
+    
+    <!-- Heart Rate Trend -->
+    <div class="glass-panel" style="padding: 24px; border-radius: 24px;">
+        <h3 style="margin-bottom: 16px; font-size: 1.125rem;">Heart Rate Trend (bpm)</h3>
+        <div style="height: 250px;">
+            <canvas id="hrChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Sleep Quality Trend -->
+    <div class="glass-panel" style="padding: 24px; border-radius: 24px;">
+        <h3 style="margin-bottom: 16px; font-size: 1.125rem;">Sleep Duration (hrs)</h3>
+        <div style="height: 250px;">
+            <canvas id="sleepChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- Data Table Details -->
+<div class="glass-panel" style="padding: 24px; border-radius: 24px; margin-top: 24px;">
+    <h3 style="margin-bottom: 16px; font-size: 1.125rem;">Detailed Daily Logs</h3>
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; text-align: left; border-collapse: collapse;">
+            <thead>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.1); color: var(--text-muted);">
+                    <th style="padding: 12px;">Date</th>
+                    <th style="padding: 12px;">Heart Rate (Avg)</th>
+                    <th style="padding: 12px;">SpO2</th>
+                    <th style="padding: 12px;">Steps</th>
+                    <th style="padding: 12px;">Sleep</th>
+                </tr>
+            </thead>
+            <tbody id="historyTableBody">
+                <!-- Data will be populated here via JavaScript -->
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Init chart variables
+        let hrChart = null;
+        let sleepChart = null;
+
+        const hrCtx = document.getElementById('hrChart').getContext('2d');
+        const sleepCtx = document.getElementById('sleepChart').getContext('2d');
+        const selectEl = document.getElementById('timeframeSelect');
+        const tableBody = document.getElementById('historyTableBody');
+
+        async function fetchHistoryData(days) {
+            try {
+                // Dim charts to indicate loading
+                if(hrChart) hrChart.canvas.style.opacity = '0.5';
+                if(sleepChart) sleepChart.canvas.style.opacity = '0.5';
+                
+                const response = await fetch(`/UrbanPulse/api/health-history/?days=${days}`);
+                const data = await response.json();
+                
+                updateCharts(data);
+                updateTable(data.table_data);
+                
+                if(hrChart) hrChart.canvas.style.opacity = '1';
+                if(sleepChart) sleepChart.canvas.style.opacity = '1';
+
+            } catch (error) {
+                console.error("Failed to fetch historical data", error);
+            }
+        }
+
+        function updateCharts(data) {
+            // Update Heart Rate Chart
+            if (hrChart) hrChart.destroy();
+            hrChart = new Chart(hrCtx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Avg Heart Rate',
+                        data: data.hr_data,
+                        borderColor: 'rgb(239, 68, 68)',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: data.labels.length > 30 ? 0 : 3 // hide points if too crowded
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            min: 50, max: 110
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // Update Sleep Chart
+            if (sleepChart) sleepChart.destroy();
+            sleepChart = new Chart(sleepCtx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Sleep Hours',
+                        data: data.sleep_data,
+                        backgroundColor: 'rgba(99, 102, 241, 0.8)',
+                        borderRadius: data.labels.length > 30 ? 0 : 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            min: 0, max: 12
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function updateTable(tableData) {
+            tableBody.innerHTML = "";
+            tableData.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                if (index < tableData.length - 1) {
+                    tr.style.borderBottom = "1px solid rgba(255,255,255,0.05)";
+                }
+                tr.innerHTML = `
+                    <td style="padding: 12px;">${row.date}</td>
+                    <td style="padding: 12px;">${row.heart_rate}</td>
+                    <td style="padding: 12px;">${row.spo2}</td>
+                    <td style="padding: 12px;">${row.steps}</td>
+                    <td style="padding: 12px;">${row.sleep}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // Setup event listener
+        selectEl.addEventListener('change', (e) => {
+            fetchHistoryData(e.target.value);
+        });
+
+        // Initial fetch on page load
+        fetchHistoryData(selectEl.value);
+
+        // Fetch Live Coordinates and Reload with them if not present (Fixes "Select Location" button)
+        const urlParams = new URLSearchParams(window.location.search);
+        if (!urlParams.has('lat') || !urlParams.has('lng')) {
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        // Reload page with coordinates to get live Open-Meteo data
+                        window.location.href = window.location.pathname + `?lat=${lat}&lng=${lng}`;
+                    },
+                    (error) => {
+                        console.log("Could not get location on History Page.", error);
+                    },
+                    { timeout: 5000 }
+                );
+            }
+        }
+
+    });
+</script>
+{% endblock %}

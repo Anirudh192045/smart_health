@@ -1,0 +1,446 @@
+{% extends 'UrbanPulse/base.html' %}
+{% load static %}
+
+{% block title %}City Heatmap - UrbanPulse{% endblock %}
+
+{% block content %}
+<!-- Leaflet CSS & JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<div class="content-header">
+    <div class="header-titles">
+        <h1>City Health & AQI Heatmap</h1>
+        <p class="subtitle">Live environmental risk zones across your city.</p>
+    </div>
+</div>
+
+<div class="glass-panel" style="padding: 24px; border-radius: 24px; margin-top: 24px;">
+    <div style="display: flex; gap: 24px; flex-wrap: wrap;">
+        <!-- Interactive Map Area -->
+        <div id="map" style="flex: 2; min-width: 300px; height: 500px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); z-index: 1;"></div>
+
+        <!-- Heatmap Legend / Stats -->
+        <div style="flex: 1; min-width: 250px; display: flex; flex-direction: column; gap: 16px;">
+            <div style="background: rgba(0,0,0,0.2); padding: 16px; border-radius: 12px;">
+                <h3 style="font-size: 1rem; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">AQI Legend</h3>
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+                    <div style="width: 16px; height: 16px; border-radius: 4px; background: var(--accent);"></div>
+                    <span style="font-size: 0.875rem;">0-50: Good</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+                    <div style="width: 16px; height: 16px; border-radius: 4px; background: #f59e0b;"></div>
+                    <span style="font-size: 0.875rem;">51-100: Moderate</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+                    <div style="width: 16px; height: 16px; border-radius: 4px; background: #f97316;"></div>
+                    <span style="font-size: 0.875rem;">101-150: Unhealthy for Sensitive</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 16px; height: 16px; border-radius: 4px; background: var(--danger);"></div>
+                    <span style="font-size: 0.875rem;">150+: Unhealthy</span>
+                </div>
+            </div>
+
+            <div style="background: rgba(0,0,0,0.2); padding: 16px; border-radius: 12px; flex-grow: 1;">
+                <h3 style="font-size: 1rem; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px;">Zone Highlights</h3>
+                <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px;">
+                    <li>
+                        <strong style="color: {% if aqi > 100 %}var(--danger){% elif aqi > 50 %}#f59e0b{% else %}var(--accent){% endif %}; font-size: 0.875rem;">{{ city }}:</strong>
+                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Current AQI is {{ aqi }}. Temperature is {{ temperature }}°C with {{ humidity }}% humidity.</p>
+                    </li>
+                </ul>
+            </div>
+            
+            <div style="background: rgba(0,0,0,0.2); padding: 16px; border-radius: 12px; border: 1px solid rgba(59, 130, 246, 0.3);">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                    <h3 style="font-size: 1rem; color: #3b82f6; display: flex; align-items: center; gap: 8px;">
+                        <i data-lucide="map-pin" style="width: 16px; height: 16px;"></i> Live Location
+                    </h3>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <select id="countrySelect" style="background: var(--bg-dark); color: white; border: 1px solid rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; outline: none; cursor: pointer; max-width: 150px;">
+                            <option value="">Select Country...</option>
+                            <option value="Afghanistan">Afghanistan</option>
+                            <option value="Albania">Albania</option>
+                            <option value="Algeria">Algeria</option>
+                            <option value="Andorra">Andorra</option>
+                            <option value="Angola">Angola</option>
+                            <option value="Antigua and Barbuda">Antigua and Barbuda</option>
+                            <option value="Argentina">Argentina</option>
+                            <option value="Armenia">Armenia</option>
+                            <option value="Australia">Australia</option>
+                            <option value="Austria">Austria</option>
+                            <option value="Azerbaijan">Azerbaijan</option>
+                            <option value="Bahamas">Bahamas</option>
+                            <option value="Bahrain">Bahrain</option>
+                            <option value="Bangladesh">Bangladesh</option>
+                            <option value="Barbados">Barbados</option>
+                            <option value="Belarus">Belarus</option>
+                            <option value="Belgium">Belgium</option>
+                            <option value="Belize">Belize</option>
+                            <option value="Benin">Benin</option>
+                            <option value="Bhutan">Bhutan</option>
+                            <option value="Bolivia">Bolivia</option>
+                            <option value="Bosnia and Herzegovina">Bosnia and Herzegovina</option>
+                            <option value="Botswana">Botswana</option>
+                            <option value="Brazil">Brazil</option>
+                            <option value="Brunei">Brunei</option>
+                            <option value="Bulgaria">Bulgaria</option>
+                            <option value="Burkina Faso">Burkina Faso</option>
+                            <option value="Burundi">Burundi</option>
+                            <option value="Cabo Verde">Cabo Verde</option>
+                            <option value="Cambodia">Cambodia</option>
+                            <option value="Cameroon">Cameroon</option>
+                            <option value="Canada">Canada</option>
+                            <option value="Central African Republic">Central African Republic</option>
+                            <option value="Chad">Chad</option>
+                            <option value="Chile">Chile</option>
+                            <option value="China">China</option>
+                            <option value="Colombia">Colombia</option>
+                            <option value="Comoros">Comoros</option>
+                            <option value="Congo">Congo</option>
+                            <option value="Costa Rica">Costa Rica</option>
+                            <option value="Croatia">Croatia</option>
+                            <option value="Cuba">Cuba</option>
+                            <option value="Cyprus">Cyprus</option>
+                            <option value="Czechia">Czechia</option>
+                            <option value="Denmark">Denmark</option>
+                            <option value="Djibouti">Djibouti</option>
+                            <option value="Dominican Republic">Dominican Republic</option>
+                            <option value="Ecuador">Ecuador</option>
+                            <option value="Egypt">Egypt</option>
+                            <option value="El Salvador">El Salvador</option>
+                            <option value="Equatorial Guinea">Equatorial Guinea</option>
+                            <option value="Eritrea">Eritrea</option>
+                            <option value="Estonia">Estonia</option>
+                            <option value="Eswatini">Eswatini</option>
+                            <option value="Ethiopia">Ethiopia</option>
+                            <option value="Fiji">Fiji</option>
+                            <option value="Finland">Finland</option>
+                            <option value="France">France</option>
+                            <option value="Gabon">Gabon</option>
+                            <option value="Gambia">Gambia</option>
+                            <option value="Georgia">Georgia</option>
+                            <option value="Germany">Germany</option>
+                            <option value="Ghana">Ghana</option>
+                            <option value="Greece">Greece</option>
+                            <option value="Guatemala">Guatemala</option>
+                            <option value="Guinea">Guinea</option>
+                            <option value="Guyana">Guyana</option>
+                            <option value="Haiti">Haiti</option>
+                            <option value="Honduras">Honduras</option>
+                            <option value="Hungary">Hungary</option>
+                            <option value="Iceland">Iceland</option>
+                            <option value="India">India</option>
+                            <option value="Indonesia">Indonesia</option>
+                            <option value="Iran">Iran</option>
+                            <option value="Iraq">Iraq</option>
+                            <option value="Ireland">Ireland</option>
+                            <option value="Israel">Israel</option>
+                            <option value="Italy">Italy</option>
+                            <option value="Jamaica">Jamaica</option>
+                            <option value="Japan">Japan</option>
+                            <option value="Jordan">Jordan</option>
+                            <option value="Kazakhstan">Kazakhstan</option>
+                            <option value="Kenya">Kenya</option>
+                            <option value="Kiribati">Kiribati</option>
+                            <option value="Kuwait">Kuwait</option>
+                            <option value="Kyrgyzstan">Kyrgyzstan</option>
+                            <option value="Laos">Laos</option>
+                            <option value="Latvia">Latvia</option>
+                            <option value="Lebanon">Lebanon</option>
+                            <option value="Lesotho">Lesotho</option>
+                            <option value="Liberia">Liberia</option>
+                            <option value="Libya">Libya</option>
+                            <option value="Liechtenstein">Liechtenstein</option>
+                            <option value="Lithuania">Lithuania</option>
+                            <option value="Luxembourg">Luxembourg</option>
+                            <option value="Madagascar">Madagascar</option>
+                            <option value="Malawi">Malawi</option>
+                            <option value="Malaysia">Malaysia</option>
+                            <option value="Maldives">Maldives</option>
+                            <option value="Mali">Mali</option>
+                            <option value="Malta">Malta</option>
+                            <option value="Mexico">Mexico</option>
+                            <option value="Moldova">Moldova</option>
+                            <option value="Monaco">Monaco</option>
+                            <option value="Mongolia">Mongolia</option>
+                            <option value="Montenegro">Montenegro</option>
+                            <option value="Morocco">Morocco</option>
+                            <option value="Mozambique">Mozambique</option>
+                            <option value="Myanmar">Myanmar</option>
+                            <option value="Namibia">Namibia</option>
+                            <option value="Nepal">Nepal</option>
+                            <option value="Netherlands">Netherlands</option>
+                            <option value="New Zealand">New Zealand</option>
+                            <option value="Nicaragua">Nicaragua</option>
+                            <option value="Niger">Niger</option>
+                            <option value="Nigeria">Nigeria</option>
+                            <option value="North Korea">North Korea</option>
+                            <option value="Norway">Norway</option>
+                            <option value="Oman">Oman</option>
+                            <option value="Pakistan">Pakistan</option>
+                            <option value="Palau">Palau</option>
+                            <option value="Palestine">Palestine</option>
+                            <option value="Panama">Panama</option>
+                            <option value="Papua New Guinea">Papua New Guinea</option>
+                            <option value="Paraguay">Paraguay</option>
+                            <option value="Peru">Peru</option>
+                            <option value="Philippines">Philippines</option>
+                            <option value="Poland">Poland</option>
+                            <option value="Portugal">Portugal</option>
+                            <option value="Qatar">Qatar</option>
+                            <option value="Romania">Romania</option>
+                            <option value="Russia">Russia</option>
+                            <option value="Rwanda">Rwanda</option>
+                            <option value="Saudi Arabia">Saudi Arabia</option>
+                            <option value="Senegal">Senegal</option>
+                            <option value="Serbia">Serbia</option>
+                            <option value="Seychelles">Seychelles</option>
+                            <option value="Sierra Leone">Sierra Leone</option>
+                            <option value="Singapore">Singapore</option>
+                            <option value="Slovakia">Slovakia</option>
+                            <option value="Slovenia">Slovenia</option>
+                            <option value="Somalia">Somalia</option>
+                            <option value="South Africa">South Africa</option>
+                            <option value="South Korea">South Korea</option>
+                            <option value="South Sudan">South Sudan</option>
+                            <option value="Spain">Spain</option>
+                            <option value="Sri Lanka">Sri Lanka</option>
+                            <option value="Sudan">Sudan</option>
+                            <option value="Suriname">Suriname</option>
+                            <option value="Sweden">Sweden</option>
+                            <option value="Switzerland">Switzerland</option>
+                            <option value="Syria">Syria</option>
+                            <option value="Taiwan">Taiwan</option>
+                            <option value="Tajikistan">Tajikistan</option>
+                            <option value="Tanzania">Tanzania</option>
+                            <option value="Thailand">Thailand</option>
+                            <option value="Togo">Togo</option>
+                            <option value="Trinidad and Tobago">Trinidad and Tobago</option>
+                            <option value="Tunisia">Tunisia</option>
+                            <option value="Turkey">Turkey</option>
+                            <option value="Turkmenistan">Turkmenistan</option>
+                            <option value="Uganda">Uganda</option>
+                            <option value="Ukraine">Ukraine</option>
+                            <option value="United Arab Emirates">United Arab Emirates</option>
+                            <option value="United Kingdom">United Kingdom</option>
+                            <option value="United States">United States</option>
+                            <option value="Uruguay">Uruguay</option>
+                            <option value="Uzbekistan">Uzbekistan</option>
+                            <option value="Vanuatu">Vanuatu</option>
+                            <option value="Vatican City">Vatican City</option>
+                            <option value="Venezuela">Venezuela</option>
+                            <option value="Vietnam">Vietnam</option>
+                            <option value="Yemen">Yemen</option>
+                            <option value="Zambia">Zambia</option>
+                            <option value="Zimbabwe">Zimbabwe</option>
+                        </select>
+                        <span id="locationStatus" style="font-size: 0.75rem; color: var(--text-muted); background: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 12px;">Locating...</span>
+                    </div>
+                </div>
+                
+                <div id="coordinatesDisplay" style="display: flex; flex-direction: column; gap: 8px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.875rem;">
+                        <span style="color: var(--text-muted);">Latitude</span>
+                        <strong id="latDisplay">--.----</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.875rem;">
+                        <span style="color: var(--text-muted);">Longitude</span>
+                        <strong id="lngDisplay">--.----</strong>
+                    </div>
+                    <p id="locationErrorMsg" style="color: var(--danger); font-size: 0.75rem; margin-top: 4px; display: none;"></p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Custom Leaflet Dark Theme Overrides */
+    .leaflet-popup-content-wrapper {
+        background: var(--bg-dark);
+        color: white;
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 8px;
+    }
+    .leaflet-popup-tip {
+        background: var(--bg-dark);
+        border: 1px solid rgba(255,255,255,0.1);
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const marker = document.getElementById('liveLocationMarker');
+        const tooltip = document.getElementById('liveLocationTooltip');
+        const statusEl = document.getElementById('locationStatus');
+        const latDisplay = document.getElementById('latDisplay');
+        const lngDisplay = document.getElementById('lngDisplay');
+        const errorMsg = document.getElementById('locationErrorMsg');
+
+        let map = null;
+        let mapMarker = null;
+        let mapCircle = null;
+
+        function initMap(lat, lng, zoomLevel) {
+            if (!map) {
+                // Initialize map
+                map = L.map('map', {
+                    zoomControl: false // Move zoom control
+                }).setView([lat, lng], zoomLevel);
+
+                L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+                // Add dark-themed tiles (CartoDB Dark Matter)
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+                    subdomains: 'abcd',
+                    maxZoom: 20
+                }).addTo(map);
+            }
+        }
+
+        function setMapMarker(lat, lng, statusText) {
+            statusEl.textContent = statusText || "Location Set";
+            statusEl.style.color = "#10b981"; // Success color
+            statusEl.style.background = "rgba(16, 185, 129, 0.1)";
+            latDisplay.textContent = lat.toFixed(4);
+            lngDisplay.textContent = lng.toFixed(4);
+            errorMsg.style.display = 'none';
+
+            if (!map) {
+                initMap(lat, lng, 12);
+            } else {
+                map.setView([lat, lng], 12);
+            }
+
+            if (mapMarker) map.removeLayer(mapMarker);
+            if (mapCircle) map.removeLayer(mapCircle);
+
+            // Determine heat color based on template AQI or defaults
+            const currentAqiStr = "{{ aqi|default:50 }}";
+            const currentAqi = parseFloat(currentAqiStr) || 50;
+            let heatColor = '#10b981'; // Good
+            if (currentAqi > 150) heatColor = '#ef4444'; // Danger
+            else if (currentAqi > 100) heatColor = '#f97316'; // Unhealthy for Sensitive
+            else if (currentAqi > 50) heatColor = '#f59e0b'; // Moderate
+
+            // Add heatmap circle
+            mapCircle = L.circle([lat, lng], {
+                color: heatColor,
+                fillColor: heatColor,
+                fillOpacity: 0.2,
+                radius: 3000 // 3km radius
+            }).addTo(map);
+
+            // Add standard marker
+            mapMarker = L.marker([lat, lng]).addTo(map);
+            const cityName = "{{ city|escapejs }}" || "Searched Location";
+            mapMarker.bindPopup("<b>" + cityName + "</b><br>AQI: " + currentAqi).openPopup();
+        }
+
+        // We already have coords from Django context!
+        const serverLatStr = "{{ lat|default:'' }}";
+        const serverLngStr = "{{ lng|default:'' }}";
+        const serverLat = serverLatStr && serverLatStr !== "None" ? parseFloat(serverLatStr) : null;
+        const serverLng = serverLngStr && serverLngStr !== "None" ? parseFloat(serverLngStr) : null;
+        
+        // If the URL has 'lat' and 'lng' search params, we are viewing a specific searched city and shouldn't overwrite it with live GPS.
+        const urlParams = new URLSearchParams(window.location.search);
+        const hasSearchParams = urlParams.has('lat') && urlParams.has('lng');
+
+        if (serverLat && serverLng) {
+            setMapMarker(serverLat, serverLng, hasSearchParams ? "Searched Location" : "Server Connected");
+        }
+
+        if (!hasSearchParams && "geolocation" in navigator) {
+            // Fetch true GPS location and reload the dashboard to get accurate Open-Meteo data
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    // Reload page with exact coordinates
+                    window.location.href = window.location.pathname + `?lat=${lat}&lng=${lng}`;
+                },
+                (error) => {
+                    console.warn("Live GPS error or denied:", error);
+                    if (!serverLat || !serverLng) {
+                        statusEl.textContent = "Unavailable";
+                        statusEl.style.color = "var(--danger)";
+                        errorMsg.style.display = 'block';
+                        errorMsg.textContent = "Location access denied. Using server fallback.";
+                    }
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 5000
+                }
+            );
+        } else if (!serverLat || !serverLng) {
+            // We use the coords from Django if we have them and couldn't run geolocation.
+            statusEl.textContent = "Not Supported";
+            errorMsg.style.display = 'block';
+            errorMsg.textContent = "Geolocation is not supported by your browser.";
+        }
+
+        // Handle Country Dropdown
+        const countrySelect = document.getElementById('countrySelect');
+        if (countrySelect) {
+            const currentCity = urlParams.get('city');
+            if (currentCity) {
+                Array.from(countrySelect.options).forEach(opt => {
+                    if (opt.value === currentCity) opt.selected = true;
+                });
+            } else if (serverLat && serverLng) {
+                // If we have precise coordinates but no 'city' param, reverse-geocode to find the country and auto-select it.
+                // Using BigDataCloud's free reverse geocoding API which natively supports client-side fetching without CORS or API key restrictions
+                fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${serverLat}&longitude=${serverLng}&localityLanguage=en`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data && data.countryName) {
+                            const detectedCountry = data.countryName;
+                            Array.from(countrySelect.options).forEach(opt => {
+                                if (opt.value === detectedCountry) opt.selected = true;
+                            });
+                        }
+                    })
+                    .catch(e => console.error("Reverse geocoding failed", e));
+            }
+
+            countrySelect.addEventListener('change', (e) => {
+                const country = e.target.value;
+                if (!country) return;
+                
+                statusEl.textContent = "Loading...";
+                statusEl.style.color = "var(--text-muted)";
+                statusEl.style.background = "rgba(255,255,255,0.1)";
+
+                // Geocode the country
+                fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(country)}&count=1&format=json`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.results && data.results.length > 0) {
+                            const result = data.results[0];
+                            window.location.href = window.location.pathname + `?lat=${result.latitude}&lng=${result.longitude}&city=${encodeURIComponent(country)}`;
+                        } else {
+                            statusEl.textContent = "Not Found";
+                            statusEl.style.color = "white";
+                            statusEl.style.background = "rgba(239, 68, 68, 0.4)";
+                        }
+                    })
+                    .catch(error => {
+                        statusEl.textContent = "Error";
+                        statusEl.style.color = "white";
+                        statusEl.style.background = "rgba(239, 68, 68, 0.4)";
+                        console.error("Geocoding error:", error);
+                    });
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,355 @@
+{% extends 'UrbanPulse/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1>Welcome back, <span class="gradient-text">{{ user_name }}</span></h1>
+    <p class="subtitle">Here is your daily health and urban environment summary.</p>
+</div>
+
+<div class="dashboard-grid">
+    <!-- Vitals Section -->
+    <form class="vital-cards-container" method="POST" action="{% url 'UrbanPulse:log_vitals' %}">
+        {% csrf_token %}
+        <div class="vital-card glass-panel" style="position: relative;">
+            <div class="vital-icon pulse-animation">
+                <i data-lucide="heart"></i>
+            </div>
+            <div class="vital-info">
+                <h3>Heart Rate (bpm)</h3>
+                <input type="number" name="heart_rate" class="vital-input" value="{{ heart_rate }}" readonly required style="width: 100%; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.2); color: white; font-size: 1.5rem; font-weight: bold; outline: none; margin-top: 8px;">
+            </div>
+        </div>
+
+        <div class="vital-card glass-panel" style="position: relative;">
+            <div class="vital-icon oxygen">
+                <i data-lucide="wind"></i>
+            </div>
+            <div class="vital-info">
+                <h3>Blood Oxygen (%)</h3>
+                <input type="number" name="spo2" class="vital-input" value="{{ spo2 }}" min="0" max="100" readonly required style="width: 100%; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.2); color: white; font-size: 1.5rem; font-weight: bold; outline: none; margin-top: 8px;">
+            </div>
+        </div>
+
+        <div class="vital-card glass-panel" style="position: relative;">
+            <div class="vital-icon activity">
+                <i data-lucide="footprints"></i>
+            </div>
+            <div class="vital-info">
+                <h3>Daily Steps</h3>
+                <input type="number" name="steps" class="vital-input" value="{{ steps }}" readonly required style="width: 100%; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.2); color: white; font-size: 1.5rem; font-weight: bold; outline: none; margin-top: 8px;">
+            </div>
+        </div>
+
+        <div class="vital-card glass-panel" style="position: relative;">
+            <div class="vital-icon sleep">
+                <i data-lucide="moon"></i>
+            </div>
+            <div class="vital-info">
+                <h3>Sleep (hrs)</h3>
+                <input type="number" step="0.1" name="sleep_hours" class="vital-input" value="{{ sleep_hours }}" readonly required style="width: 100%; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.2); color: white; font-size: 1.5rem; font-weight: bold; outline: none; margin-top: 8px;">
+            </div>
+        </div>
+
+        <div class="vital-card glass-panel" style="position: relative;">
+            <div class="vital-icon pulse-animation" style="background: rgba(239, 68, 68, 0.2); color: rgb(239, 68, 68);">
+                <i data-lucide="activity"></i>
+            </div>
+            <div class="vital-info">
+                <h3>Systolic BP (mmHg)</h3>
+                <input type="number" name="systolic_bp" class="vital-input" value="{{ systolic_bp }}" readonly required style="width: 100%; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.2); color: white; font-size: 1.5rem; font-weight: bold; outline: none; margin-top: 8px;">
+            </div>
+        </div>
+
+        <div class="vital-card glass-panel" style="position: relative;">
+            <div class="vital-icon" style="background: rgba(59, 130, 246, 0.2); color: rgb(59, 130, 246);">
+                <i data-lucide="activity"></i>
+            </div>
+            <div class="vital-info">
+                <h3>Diastolic BP (mmHg)</h3>
+                <input type="number" name="diastolic_bp" class="vital-input" value="{{ diastolic_bp }}" readonly required style="width: 100%; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.2); color: white; font-size: 1.5rem; font-weight: bold; outline: none; margin-top: 8px;">
+            </div>
+        </div>
+
+        <div class="vital-card glass-panel" style="position: relative;">
+            <div class="vital-icon" style="background: rgba(245, 158, 11, 0.2); color: rgb(245, 158, 11);">
+                <i data-lucide="thermometer"></i>
+            </div>
+            <div class="vital-info">
+                <h3>Temperature (°C)</h3>
+                <input type="number" step="0.1" name="temperature_celsius" class="vital-input" value="{{ temperature_celsius }}" readonly required style="width: 100%; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.2); color: white; font-size: 1.5rem; font-weight: bold; outline: none; margin-top: 8px;">
+            </div>
+        </div>
+
+        <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-top: 10px; gap: 12px;">
+            <button type="button" id="editVitalsBtn" class="btn-secondary" style="background: rgba(255,255,255,0.1); padding: 10px 24px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); cursor: pointer; font-weight: 500; color: white; display: flex; align-items: center; gap: 6px;">
+                <i data-lucide="edit-2" style="width: 16px; height: 16px;"></i>
+                <span>Edit Vitals</span>
+            </button>
+            <button type="submit" id="saveVitalsBtn" class="btn-primary" style="padding: 10px 24px; border-radius: 8px; border: none; cursor: pointer; font-weight: 500; display: none;">
+                <i data-lucide="save" style="width: 16px; height: 16px; display: inline-block; vertical-align: middle; margin-right: 6px;"></i>
+                Analyze Vitals
+            </button>
+        </div>
+    </form>
+
+    <!-- AI Risk Predictor -->
+    <div class="risk-predictor glass-panel span-2">
+        <div class="panel-header">
+            <h2>AI Health Risk Forecast</h2>
+            <button class="icon-btn-small"><i data-lucide="more-horizontal"></i></button>
+        </div>
+        {% if has_vitals %}
+        <div class="risk-content">
+            <div class="risk-chart-container">
+                <canvas id="riskChart"></canvas>
+            </div>
+            <div class="risk-details">
+                <div class="risk-item">
+                    <div class="risk-header">
+                        <span>Respiratory Stress</span>
+                        <span class="bad-risk">{{ risk_respiratory }}% Risk</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress fill-bad" style="width: {{ risk_respiratory }}%"></div>
+                    </div>
+                    <p class="risk-desc">High risk due to elevated AQI ({{ aqi }}) in your area today.</p>
+                </div>
+                
+                <div class="risk-item mt-4">
+                    <div class="risk-header">
+                        <span>Cardiovascular</span>
+                        <span class="low-risk">{{ risk_heart }}% Risk</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress fill-good" style="width: {{ risk_heart }}%"></div>
+                    </div>
+                    <p class="risk-desc">Stable heart rate patterns detected.</p>
+                </div>
+
+                <div class="risk-item mt-4">
+                    <div class="risk-header">
+                        <span>Hypertension</span>
+                        <span class="low-risk">{{ risk_hypertension }}% Risk</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress fill-good" style="width: {{ risk_hypertension }}%"></div>
+                    </div>
+                    <p class="risk-desc">Blood pressure estimates within normal range.</p>
+                </div>
+
+                <div class="risk-item mt-4">
+                    <div class="risk-header">
+                        <span>Alzheimer's</span>
+                        <span class="low-risk">{{ risk_alzheimers }}% Risk</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress fill-good" style="width: {{ risk_alzheimers }}%"></div>
+                    </div>
+                    <p class="risk-desc">Low risk based on age and activity levels.</p>
+                </div>
+                
+                <div class="smart-doctor-alert">
+                    <div class="alert-icon"><i data-lucide="alert-triangle"></i></div>
+                    <div class="alert-text">
+                        <strong>Smart Alert:</strong> With AQI at {{ aqi }}, consider wearing an N95 mask outdoors today.
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="risk-content" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 40px; text-align: center;">
+            <i data-lucide="lock" style="width: 48px; height: 48px; margin-bottom: 24px; color: rgba(255,255,255,0.4);"></i>
+            <h3 style="margin-bottom: 12px; font-size: 1.5rem;">Forecast Locked</h3>
+            <p style="color: rgba(255,255,255,0.7); max-width: 400px; line-height: 1.6;">Please input your actual vitals above and click "Analyze Vitals" to unlock your personalized AI Health Risk Forecast.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Environment Snapshot -->
+    <div class="environment-snapshot glass-panel">
+        <div class="panel-header">
+            <h2>{{ city }} Environment</h2>
+        </div>
+        <div class="env-stats">
+            <div class="env-stat-box bad-aqi">
+                <div class="circular-progress" data-value="{{ aqi }}" data-max="500">
+                    <svg viewBox="0 0 100 100">
+                        <circle class="bg" cx="50" cy="50" r="45"></circle>
+                        <circle class="progress-ring-aqi" cx="50" cy="50" r="45"></circle>
+                    </svg>
+                    <div class="inner-text">
+                        <span class="big-val">{{ aqi }}</span>
+                        <span class="small-val">AQI</span>
+                    </div>
+                </div>
+                <p>Unhealthy for Sensitive Groups</p>
+            </div>
+            
+            <div class="env-stat-box normal-temp">
+                <i data-lucide="thermometer" class="large-icon"></i>
+                <div class="text-data">
+                    <span class="big-val">{{ temperature }}°C</span>
+                    <span class="small-val">Temperature</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        lucide.createIcons();
+        
+        // Circular progress animation for AQI
+        const aqiVal = {{ aqi }};
+        const maxAqi = 500;
+        const radius = 45;
+        const circumference = 2 * Math.PI * radius;
+        const dashoffset = circumference - (aqiVal / maxAqi) * circumference;
+        
+        const circle = document.querySelector('.progress-ring-aqi');
+        if(circle) {
+            circle.style.strokeDasharray = circumference;
+            circle.style.strokeDashoffset = circumference;
+            
+            // Animate after a short delay
+            setTimeout(() => {
+                circle.style.strokeDashoffset = dashoffset;
+            }, 300);
+        }
+
+        {% if has_vitals %}
+        // Radar Chart for AI Health Risk Prediction
+        const ctx = document.getElementById('riskChart').getContext('2d');
+        const data = {
+            labels: [
+                'Respiratory',
+                'Cardiovascular',
+                'Hypertension',
+                'Alzheimer\'s',
+                'Immunity',
+                'Sleep Apnea'
+            ],
+            datasets: [{
+                label: 'Current Risk Profile',
+                data: [{{ risk_respiratory }}, {{ risk_heart }}, {{ risk_hypertension }}, {{ risk_alzheimers }}, {{ risk_immunity }}, {{ risk_sleep_apnea }}],
+                fill: true,
+                backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                borderColor: 'rgba(99, 102, 241, 1)',
+                pointBackgroundColor: 'rgba(99, 102, 241, 1)',
+                pointBorderColor: '#fff',
+                pointHoverBackgroundColor: '#fff',
+                pointHoverBorderColor: 'rgba(99, 102, 241, 1)'
+            }]
+        };
+
+        const config = {
+            type: 'radar',
+            data: data,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                        pointLabels: {
+                            color: 'rgba(255, 255, 255, 0.7)',
+                            font: { size: 12, family: "'Inter', sans-serif" }
+                        },
+                        ticks: {
+                            display: false,
+                            max: 100
+                        }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        };
+
+        new Chart(ctx, config);
+        {% endif %}
+
+        // Fetch Live Coordinates and Reload Dashboard with them if not present
+        const urlParams = new URLSearchParams(window.location.search);
+        if (!urlParams.has('lat') || !urlParams.has('lng')) {
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        // Reload page with coordinates to get live Open-Meteo data
+                        window.location.href = window.location.pathname + `?lat=${lat}&lng=${lng}`;
+                    },
+                    (error) => {
+                        console.log("Could not get location, using default New York data.", error);
+                    },
+                    { timeout: 5000 }
+                );
+            }
+        }
+        
+        // Edit Vitals Logic
+        const editBtn = document.getElementById('editVitalsBtn');
+        const saveBtn = document.getElementById('saveVitalsBtn');
+        const vitalInputs = document.querySelectorAll('.vital-input');
+        let isEditing = false;
+        
+        if (editBtn && saveBtn && vitalInputs) {
+            editBtn.addEventListener('click', () => {
+                isEditing = !isEditing;
+                
+                if (isEditing) {
+                    // Unlock inputs
+                    vitalInputs.forEach(input => {
+                        input.removeAttribute('readonly');
+                        input.style.borderBottom = "1px solid rgba(59, 130, 246, 0.8)"; // Highlight border
+                        input.style.color = "rgb(235, 245, 255)";
+                    });
+                    
+                    // Update Edit Button to 'Cancel'
+                    editBtn.innerHTML = `
+                        <i data-lucide="x" style="width: 16px; height: 16px;"></i>
+                        <span>Cancel Edit</span>
+                    `;
+                    editBtn.style.background = "rgba(239, 68, 68, 0.2)";
+                    editBtn.style.borderColor = "rgba(239, 68, 68, 0.3)";
+                    editBtn.style.color = "rgb(252, 165, 165)";
+                    
+                    // Show Save Button
+                    saveBtn.style.display = "inline-flex";
+                    lucide.createIcons(); // Re-init icons for the X
+                } else {
+                    // Lock inputs and reset
+                    vitalInputs.forEach(input => {
+                        input.setAttribute('readonly', 'true');
+                        input.style.borderBottom = "1px solid rgba(255,255,255,0.2)";
+                        input.style.color = "white";
+                        // Note: If you want to revert changes on cancel, you need to store original values.
+                        // For now we just reset the UI state.
+                    });
+                    
+                    // Revert Edit Button
+                    editBtn.innerHTML = `
+                        <i data-lucide="edit-2" style="width: 16px; height: 16px;"></i>
+                        <span>Edit Vitals</span>
+                    `;
+                    editBtn.style.background = "rgba(255,255,255,0.1)";
+                    editBtn.style.borderColor = "rgba(255,255,255,0.2)";
+                    editBtn.style.color = "white";
+                    
+                    // Hide Save Button
+                    saveBtn.style.display = "none";
+                    lucide.createIcons();
+                }
+            });
+        }
+
+    });
+</script>
+{% endblock %}

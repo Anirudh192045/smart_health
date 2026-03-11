@@ -1,0 +1,66 @@
+{% extends 'UrbanPulse/auth_base.html' %}
+
+{% block title %}Register - UrbanPulse{% endblock %}
+
+{% block header %}
+<h1>Create an Account</h1>
+<p>Join UrbanPulse for AI-driven health tracking</p>
+{% endblock %}
+
+{% block content %}
+<form method="POST" action="{% url 'UrbanPulse:register' %}">
+    {% csrf_token %}
+    
+    <div class="form-group">
+        <label for="name">Full Name</label>
+        <div style="position: relative;">
+            <i data-lucide="user" style="position: absolute; left: 16px; top: 12px; color: var(--text-muted); width: 20px;"></i>
+            <input type="text" id="name" name="name" class="form-control" placeholder="Alex Doe" required style="padding-left: 48px;">
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="email">Email Address</label>
+        <div style="position: relative;">
+            <i data-lucide="mail" style="position: absolute; left: 16px; top: 12px; color: var(--text-muted); width: 20px;"></i>
+            <input type="email" id="email" name="email" class="form-control" placeholder="alex@example.com" required style="padding-left: 48px;">
+        </div>
+    </div>
+    
+    <div class="form-group">
+        <label for="password">Password</label>
+        <div style="position: relative;">
+            <i data-lucide="lock" style="position: absolute; left: 16px; top: 12px; color: var(--text-muted); width: 20px;"></i>
+            <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required style="padding-left: 48px;">
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="role">I am registering as a...</label>
+            <!-- Add Extended Fields -->
+            <div style="display: flex; gap: 16px; margin-bottom: 20px;">
+                <div style="flex: 1; position: relative;">
+                    <i data-lucide="calendar" style="position: absolute; left: 16px; top: 12px; color: var(--text-muted); width: 20px; z-index: 1;"></i>
+                    <input type="number" name="age" class="form-control" placeholder="Age" required style="padding-left: 48px;">
+                </div>
+                <div style="flex: 1; position: relative;">
+                    <i data-lucide="users" style="position: absolute; left: 16px; top: 12px; color: var(--text-muted); width: 20px; z-index: 1;"></i>
+                    <select name="gender" class="form-control" required style="padding-left: 48px;">
+                        <option value="" disabled selected>Gender</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="other">Other</option>
+                        <option value="prefer_not_to_say">Prefer Not to Say</option>
+                    </select>
+                </div>
+            </div>
+
+
+            
+            <button type="submit" class="btn-primary">Create Account</button>
+</form>
+
+<div class="auth-links">
+    Already have an account? <a href="{% url 'UrbanPulse:login' %}">Log In</a>
+</div>
+{% endblock %}

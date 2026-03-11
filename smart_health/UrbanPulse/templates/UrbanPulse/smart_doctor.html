@@ -1,0 +1,231 @@
+{% extends 'UrbanPulse/base.html' %}
+{% load static %}
+
+{% block title %}Smart Doctor - UrbanPulse{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <div class="header-titles">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+            <i data-lucide="bot" style="color: var(--primary); width: 32px; height: 32px;"></i>
+            <h1 style="margin: 0;">AI Smart Doctor</h1>
+        </div>
+        <p class="subtitle">Your 24/7 personal health advisor powered by predictive AI.</p>
+    </div>
+</div>
+
+<div style="display: flex; gap: 24px; margin-top: 24px; flex-wrap: wrap;">
+    
+    <!-- AI Chat Interface -->
+    <div class="glass-panel" style="flex: 2; min-width: 350px; display: flex; flex-direction: column; height: 600px; border-radius: 24px; overflow: hidden;">
+        <!-- Chat History -->
+        <div id="chatHistory" style="flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px;">
+            
+            <!-- AI Message -->
+            <div style="display: flex; gap: 16px; align-items: flex-start;">
+                <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <i data-lucide="brain" style="color: white; width: 20px;"></i>
+                </div>
+                <div style="background: rgba(0,0,0,0.2); padding: 16px; border-radius: 2px 16px 16px 16px; font-size: 0.95rem; line-height: 1.5; color: var(--text-main); border: 1px solid rgba(255,255,255,0.05); max-width: 85%;">
+                    Hello {{ user_name }}. I am your AI Health Assistant. I have access to your wearable data, environmental metrics, and logged history. What health issues are you facing today?
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Chat Input -->
+        <div style="padding: 16px; background: rgba(0,0,0,0.3); border-top: 1px solid rgba(255,255,255,0.1);">
+            <div style="display: flex; gap: 12px; background: rgba(255,255,255,0.05); padding: 8px 16px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.1); align-items: center;">
+                <input type="text" id="chatInput" placeholder="Ask questions about your health..." style="flex: 1; background: transparent; border: none; color: white; font-size: 0.95rem; outline: none; font-family: inherit;">
+                <button style="background: transparent; border: none; cursor: pointer; color: var(--text-muted); transition: color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-muted)'">
+                    <i data-lucide="paperclip" style="width: 20px;"></i>
+                </button>
+                <button id="sendBtn" style="background: var(--primary); border: none; cursor: pointer; color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                    <i data-lucide="send" style="width: 16px; transform: translateX(-1px) translateY(1px);"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Suggested Actions & Profile Context -->
+    <div style="flex: 1; min-width: 250px; display: flex; flex-direction: column; gap: 24px;">
+        
+        <div class="glass-panel" style="padding: 24px; border-radius: 24px;">
+            <h3 style="font-size: 1rem; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;"><i data-lucide="zap" style="width: 18px; color: #f59e0b;"></i> Suggested Prompts</h3>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button style="text-align: left; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 12px 16px; border-radius: 12px; color: var(--text-main); font-size: 0.875rem; font-family: inherit; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(59,130,246,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+                    "What recipes do you recommend for lowering blood pressure?"
+                </button>
+                <button style="text-align: left; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 12px 16px; border-radius: 12px; color: var(--text-main); font-size: 0.875rem; font-family: inherit; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(59,130,246,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+                    "Explain my latest Risk Assessment scores."
+                </button>
+                <button style="text-align: left; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 12px 16px; border-radius: 12px; color: var(--text-main); font-size: 0.875rem; font-family: inherit; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(59,130,246,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+                    "Create a 15-minute indoor stretching routine."
+                </button>
+            </div>
+        </div>
+
+        <div class="glass-panel" style="padding: 24px; border-radius: 24px;">
+            <h3 style="font-size: 1rem; margin-bottom: 16px;">AI Context Engine</h3>
+            <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">The Smart Doctor is dynamically using the following data to personalize its responses:</p>
+            
+            <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px;">
+                <li style="display: flex; align-items: center; gap: 12px; font-size: 0.875rem;">
+                    <i data-lucide="check-circle-2" style="color: var(--accent); width: 16px;"></i> Uploaded Medical History
+                </li>
+                <li style="display: flex; align-items: center; gap: 12px; font-size: 0.875rem;">
+                    <i data-lucide="check-circle-2" style="color: var(--accent); width: 16px;"></i> Live Wearable Vitals
+                </li>
+                <li style="display: flex; align-items: center; gap: 12px; font-size: 0.875rem;">
+                    <i data-lucide="check-circle-2" style="color: var(--accent); width: 16px;"></i> Real-time Neighborhood AQI
+                </li>
+            </ul>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        lucide.createIcons();
+        
+        // Fetch Live Coordinates and Reload with them if not present (Fixes "Select Location" button)
+        const urlParams = new URLSearchParams(window.location.search);
+        if (!urlParams.has('lat') || !urlParams.has('lng')) {
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        // Reload page with coordinates to get live Open-Meteo data
+                        window.location.href = window.location.pathname + `?lat=${lat}&lng=${lng}`;
+                    },
+                    (error) => {
+                        console.log("Could not get location on Smart Doctor Page.", error);
+                    },
+                    { timeout: 5000 }
+                );
+            }
+        }
+        
+        // Chat Logic
+        const chatInput = document.getElementById('chatInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const chatHistory = document.getElementById('chatHistory');
+        
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        async function sendMessage() {
+            const msg = chatInput.value.trim();
+            if(!msg) return;
+            
+            // Clear input
+            chatInput.value = '';
+            
+            // Append User Message
+            const userHtml = `
+            <div style="display: flex; gap: 16px; align-items: flex-start; flex-direction: row-reverse;">
+                <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <i data-lucide="user" style="color: var(--text-muted); width: 20px;"></i>
+                </div>
+                <div style="background: var(--primary); padding: 16px; border-radius: 16px 2px 16px 16px; font-size: 0.95rem; line-height: 1.5; color: white; max-width: 85%;">
+                    ${msg}
+                </div>
+            </div>`;
+            chatHistory.insertAdjacentHTML('beforeend', userHtml);
+            lucide.createIcons();
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+
+            // Show Typing indicator
+            const typingId = "typing-" + Date.now();
+            const typingHtml = `
+            <div id="${typingId}" style="display: flex; gap: 16px; align-items: flex-start;">
+                <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <i data-lucide="brain" style="color: white; width: 20px;"></i>
+                </div>
+                <div style="background: rgba(0,0,0,0.2); padding: 16px; border-radius: 2px 16px 16px 16px; font-size: 0.95rem; color: var(--text-muted); border: 1px solid rgba(255,255,255,0.05);">
+                    <i data-lucide="loader-2" class="pulse-animation" style="width: 16px;"></i> Typing...
+                </div>
+            </div>`;
+            chatHistory.insertAdjacentHTML('beforeend', typingHtml);
+            lucide.createIcons();
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+
+            try {
+                // Fetch to backend
+                const response = await fetch('/UrbanPulse/api/smart-doctor-chat/', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({ message: msg })
+                });
+                
+                const data = await response.json();
+                
+                // Remove typing indicator
+                const typingEl = document.getElementById(typingId);
+                if(typingEl) typingEl.remove();
+
+                if(response.ok) {
+                    // Append AI Message
+                    const aiHtml = `
+                    <div style="display: flex; gap: 16px; align-items: flex-start;">
+                        <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <i data-lucide="brain" style="color: white; width: 20px;"></i>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.2); padding: 16px; border-radius: 2px 16px 16px 16px; font-size: 0.95rem; line-height: 1.5; color: var(--text-main); border: 1px solid rgba(255,255,255,0.05); max-width: 85%;">
+                            ${data.reply}
+                        </div>
+                    </div>`;
+                    chatHistory.insertAdjacentHTML('beforeend', aiHtml);
+                } else {
+                    alert("Error: " + (data.error || "Failed to reach AI."));
+                }
+            } catch (err) {
+                console.error(err);
+                const typingEl = document.getElementById(typingId);
+                if(typingEl) typingEl.remove();
+                alert("Network error reaching the AI Smart Doctor.");
+            }
+            lucide.createIcons();
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // Setup suggested prompt clicks
+        const suggestionBtns = document.querySelectorAll('.glass-panel button');
+        suggestionBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const text = btn.innerText.replace(/"/g, ''); // strip quotes
+                chatInput.value = text;
+                sendMessage();
+            });
+        });
+
+    });
+</script>
+{% endblock %}
