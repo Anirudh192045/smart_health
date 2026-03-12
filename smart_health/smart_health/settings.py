@@ -11,6 +11,20 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
+import os
+
+# Load environment variables from .env file
+try:
+    from dotenv import load_dotenv
+    # Try both common locations:
+    # - project root (AI HEALTH/.env)
+    # - django folder (AI HEALTH/smart_health/.env)
+    BASE_DIR_FOR_DOTENV = Path(__file__).resolve().parent.parent
+    load_dotenv(BASE_DIR_FOR_DOTENV.parent / ".env")
+    load_dotenv(BASE_DIR_FOR_DOTENV / ".env")
+except ImportError:
+    # dotenv not installed, will use os.getenv directly
+    pass
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -124,5 +138,12 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/6.0/ref/settings/#default-auto-field
+
+# Gemini API Configuration
+import os
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
+
+# Google Air Quality API (optional). If set, AQI values will prefer Google "AQI (US)".
+GOOGLE_AIR_QUALITY_API_KEY = os.getenv('GOOGLE_AIR_QUALITY_API_KEY', '')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

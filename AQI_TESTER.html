@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini AI AQI Tester - UrbanPulse</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .test-section {
+            margin-bottom: 40px;
+            padding-bottom: 30px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .test-section:last-child {
+            border-bottom: none;
+        }
+        
+        h2 {
+            color: #667eea;
+            font-size: 18px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .preset-btn {
+            background: #f0f0f0;
+            color: #333;
+            padding: 8px 15px;
+            font-size: 12px;
+            flex: 1;
+            min-width: 100px;
+        }
+        
+        .preset-btn:hover {
+            background: #ddd;
+        }
+        
+        .response {
+            background: #f9f9f9;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 5px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 13px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .response.error {
+            border-left-color: #ff4757;
+            background: #ffe5e5;
+        }
+        
+        .response.success {
+            border-left-color: #2ed573;
+            background: #e5ffe5;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #ddd;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        
+        .status-badge.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-badge.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status-badge.loading {
+            background: #cce5ff;
+            color: #004085;
+        }
+        
+        .aqi-box {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .aqi-item {
+            padding: 15px;
+            border-radius: 5px;
+            background: #f0f0f0;
+        }
+        
+        .aqi-item h3 {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+        
+        .aqi-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .aqi-category {
+            font-size: 14px;
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .color-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 5px;
+            display: inline-block;
+            vertical-align: middle;
+            margin-left: 10px;
+            border: 2px solid #ddd;
+        }
+        
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+            font-size: 13px;
+            color: #1976D2;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 20px;
+            }
+            
+            h2 {
+                font-size: 16px;
+            }
+            
+            .aqi-box {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌍 Gemini AI AQI Tester</h1>
+        <div class="subtitle">Test UrbanPulse AQI API Endpoints</div>
+        
+        <div class="info-box">
+            ℹ️ Make sure you've configured the GEMINI_API_KEY environment variable before testing these endpoints.
+            See <strong>GEMINI_AQI_SETUP.md</strong> for setup instructions.
+        </div>
+        
+        <!-- Test 1: Check AQI by City -->
+        <div class="test-section">
+            <h2>🏙️ Test 1: Check AQI by City</h2>
+            <p style="color: #666; margin-bottom: 15px; font-size: 13px;">
+                Fetches AQI data using Gemini AI for any city in the world.
+            </p>
+            
+            <div class="form-group">
+                <label for="city">City Name:</label>
+                <input type="text" id="city" placeholder="e.g., New York, Mumbai, London" value="Mumbai">
+            </div>
+            
+            <div class="button-group">
+                <button onclick="testGetAQIByCity()">Test API Call</button>
+                <button class="preset-btn" onclick="setCity('New York')">New York</button>
+                <button class="preset-btn" onclick="setCity('Mumbai')">Mumbai</button>
+                <button class="preset-btn" onclick="setCity('Tokyo')">Tokyo</button>
+                <button class="preset-btn" onclick="setCity('London')">London</button>
+            </div>
+            
+            <div id="response1" class="response" style="display:none;"></div>
+        </div>
+        
+        <!-- Test 2: Get AQI Category Info -->
+        <div class="test-section">
+            <h2>📊 Test 2: Get AQI Category Info</h2>
+            <p style="color: #666; margin-bottom: 15px; font-size: 13px;">
+                Get category information and health recommendations for a specific AQI value.
+            </p>
+            
+            <div class="form-group">
+                <label for="aqi-value">AQI Value (0-500):</label>
+                <input type="number" id="aqi-value" min="0" max="500" value="150" placeholder="Enter AQI value">
+            </div>
+            
+            <div class="button-group">
+                <button onclick="testGetAQIInfo()">Test API Call</button>
+                <button class="preset-btn" onclick="setAQI(50)">Good (50)</button>
+                <button class="preset-btn" onclick="setAQI(100)">Moderate (100)</button>
+                <button class="preset-btn" onclick="setAQI(150)">Sensitive (150)</button>
+                <button class="preset-btn" onclick="setAQI(200)">Unhealthy (200)</button>
+                <button class="preset-btn" onclick="setAQI(300)">V.Unhealthy (300)</button>
+            </div>
+            
+            <div id="response2" class="response" style="display:none;"></div>
+        </div>
+    </div>
+    
+    <script>
+        function setCity(city) {
+            document.getElementById('city').value = city;
+            testGetAQIByCity();
+        }
+        
+        function setAQI(value) {
+            document.getElementById('aqi-value').value = value;
+            testGetAQIInfo();
+        }
+        
+        async function testGetAQIByCity() {
+            const city = document.getElementById('city').value.trim();
+            const respDiv = document.getElementById('response1');
+            
+            if (!city) {
+                respDiv.className = 'response error';
+                respDiv.innerHTML = '❌ Error: City name cannot be empty';
+                respDiv.style.display = 'block';
+                return;
+            }
+            
+            respDiv.className = 'response loading';
+            respDiv.innerHTML = '<div class="loading"></div> Fetching data from Gemini AI...';
+            respDiv.style.display = 'block';
+            
+            try {
+                const response = await fetch(
+                    `/UrbanPulse/api/get-aqi-by-city/?city=${encodeURIComponent(city)}`
+                );
+                const data = await response.json();
+                
+                if (response.ok || data.success) {
+                    respDiv.className = 'response success';
+                    let html = '✅ Success!\n\n';
+                    html += `City: ${data.city}\n`;
+                    
+                    if (data.aqi_value !== undefined) {
+                        html += `AQI Value: ${data.aqi_value}\n`;
+                        html += `Category: ${data.aqi_category}\n\n`;
+                    }
+                    
+                    if (data.pollutants) {
+                        html += `Pollutants: ${Array.isArray(data.pollutants) ? data.pollutants.join(', ') : data.pollutants}\n`;
+                    }
+                    
+                    if (data.health_impacts) {
+                        html += `\nHealth Impacts:\n${data.health_impacts}\n`;
+                    }
+                    
+                    if (data.recommendations) {
+                        html += `\nRecommendations:\n`;
+                        if (Array.isArray(data.recommendations)) {
+                            data.recommendations.forEach((rec, i) => {
+                                html += `${i+1}. ${rec}\n`;
+                            });
+                        } else {
+                            html += data.recommendations;
+                        }
+                    }
+                    
+                    html += `\n\nFull Response:\n${JSON.stringify(data, null, 2)}`;
+                } else {
+                    respDiv.className = 'response error';
+                    html = '❌ Error:\n' + JSON.stringify(data, null, 2);
+                }
+                
+                respDiv.innerHTML = html;
+            } catch (error) {
+                respDiv.className = 'response error';
+                respDiv.innerHTML = `❌ Error: ${error.message}\n\nMake sure:\n1. Django server is running\n2. GEMINI_API_KEY is configured\n3. You are authenticated`;
+            }
+        }
+        
+        async function testGetAQIInfo() {
+            const aqiValue = document.getElementById('aqi-value').value.trim();
+            const respDiv = document.getElementById('response2');
+            
+            if (!aqiValue || isNaN(aqiValue)) {
+                respDiv.className = 'response error';
+                respDiv.innerHTML = '❌ Error: AQI value must be a number between 0-500';
+                respDiv.style.display = 'block';
+                return;
+            }
+            
+            respDiv.className = 'response loading';
+            respDiv.innerHTML = '<div class="loading"></div> Processing AQI data...';
+            respDiv.style.display = 'block';
+            
+            try {
+                const response = await fetch(
+                    `/UrbanPulse/api/get-aqi-info/?aqi_value=${aqiValue}`
+                );
+                const data = await response.json();
+                
+                if (response.ok) {
+                    respDiv.className = 'response success';
+                    let html = '✅ Success!\n\n';
+                    html += `AQI Value: ${data.aqi_value}\n`;
+                    html += `Category: ${data.category}\n`;
+                    html += `Description: ${data.description}\n`;
+                    html += `Color: ${data.color}\n`;
+                    html += `Recommendation: ${data.recommendation}\n\n`;
+                    
+                    html += `Full Response:\n${JSON.stringify(data, null, 2)}`;
+                } else {
+                    respDiv.className = 'response error';
+                    html = '❌ Error:\n' + JSON.stringify(data, null, 2);
+                }
+                
+                respDiv.innerHTML = html;
+            } catch (error) {
+                respDiv.className = 'response error';
+                respDiv.innerHTML = `❌ Error: ${error.message}\n\nMake sure:\n1. Django server is running\n2. You are authenticated`;
+            }
+        }
+        
+        // Load test data on page load
+        window.addEventListener('load', () => {
+            console.log('AQI Tester loaded. Ready to test endpoints.');
+        });
+    </script>
+</body>
+</html>

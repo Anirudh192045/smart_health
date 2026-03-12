@@ -18,68 +18,64 @@ from django.contrib.auth.decorators import login_required # type: ignore
 from django.contrib import messages # type: ignore
 
 from .models import UserProfile, CityLocation, HealthMetric, RiskAssessment # type: ignore
-from .utils import fetch_live_environment_data, get_ip_geolocation, estimate_health_risks # type: ignore
+from .utils import fetch_live_environment_data, get_ip_geolocation, estimate_health_risks, check_aqi_with_gemini, get_aqi_category # type: ignore
 
 @login_required(login_url='/UrbanPulse/login/')
 def dashboard(request):
+    # Initialize global variables explicitly to prevent UnboundLocalError during exceptions
+    aqi = 50
+    temp = 25.0
+    humid = 50.0
+    city = getattr(request, 'GET', {}).get('city', 'Unknown Location')
+    user_name = request.user.first_name or request.user.username if request.user.is_authenticated else 'User'
+    
     # Try to fetch actual data for the first user, otherwise use fallback data
     try:
-        user_profile = getattr(request.user, 'userprofile', None)
+        # -----------------------------------------------------------------
+        # GLOBAL DASHBOARD LOGIC (UNAUTHENTICATED & AUTHENTICATED)
+        # -----------------------------------------------------------------
+        # Check for live coordinates passed via AJAX/URL dropdown
+        lat = request.GET.get('lat')
+        lng = request.GET.get('lng')
+        city = getattr(request, 'GET', {}).get('city', None)
         
+        if lat and lng:
+            try:
+                lat = float(lat)
+                lng = float(lng)
+            except ValueError:
+                lat, lng = None, None
+
+        # Fallback to API Geolocation if browser/URL didn't provide coords
+        if not lat or not lng:
+            ip_loc = get_ip_geolocation()
+            if ip_loc and ip_loc['lat'] and ip_loc['lng']:
+                lat = ip_loc['lat']
+                lng = ip_loc['lng']
+                city = f"{ip_loc['city']} (Detected Location)"
+            else:
+                lat = 40.7128 # Absolute worst case fallback
+                lng = -74.0060
+                city = "New York (Fallback)"
+
+        # Fetch Real API Data Unconditionally (Google Maps AQI / Open-Meteo Fallback)
+        env_data = fetch_live_environment_data(lat, lng)
+        
+        aqi = env_data['aqi']
+        temp = env_data['temperature']
+        humid = env_data['humidity']
+        india_aqi = env_data.get('india_aqi')
+        aqi_source = env_data.get('aqi_source')
+        aqi_index = env_data.get('aqi_index')
+
+        # -----------------------------------------------------------------
+        # AUTHENTICATED USER LOGIC
+        # -----------------------------------------------------------------
+        user_profile = getattr(request.user, 'userprofile', None)
+        user_name = request.user.first_name or request.user.username if request.user.is_authenticated else 'User'
+
         if user_profile:
-            user_name = request.user.first_name or request.user.username
-            
-            # -----------------------------------------------------------------
-            # PATIENT DASHBOARD LOGIC
-            # -----------------------------------------------------------------
-            # Check for live coordinates passed via AJAX/URL
-            lat = request.GET.get('lat')
-            lng = request.GET.get('lng')
-            city = None
-            
-            if lat and lng:
-                try:
-                    lat = float(lat)
-                    lng = float(lng)
-                    try:
-                        resp = requests.get(f"https://nominatim.openstreetmap.org/reverse?lat={lat}&lon={lng}&format=json", headers={'User-Agent': 'UrbanPulseApp/1.0'})
-                        if resp.status_code == 200:
-                            data = resp.json()
-                            address = data.get('address', {})
-                            # Try multiple granularities for city name
-                            city_name = address.get('city') or address.get('town') or address.get('county') or address.get('state_district') or "Unknown Location"
-                            state = address.get('state', '')
-                            # Format cleanly
-                            if state and state != city_name:
-                                city = f"{city_name}, {state}"
-                            else:
-                                city = city_name
-                        else:
-                            city = "Live Location Detected"
-                    except Exception as e:
-                        print(f"Geocoding Error: {e}")
-                        city = "Live Location Detected"
-                except ValueError:
-                    lat, lng = None, None
-
-            # Fallback to API Geolocation if browser didn't provide coords
-            if not lat or not lng:
-                ip_loc = get_ip_geolocation()
-                if ip_loc and ip_loc['lat'] and ip_loc['lng']:
-                    lat = ip_loc['lat']
-                    lng = ip_loc['lng']
-                    city = f"{ip_loc['city']} (Detected Location)"
-                else:
-                    lat = 40.7128 # Absolute worst case fallback
-                    lng = -74.0060
-                    city = "New York (Fallback)"
-
-            # Fetch Real API Data
-            env_data = fetch_live_environment_data(lat, lng)
-            
-            aqi = env_data['aqi']
-            temp = env_data['temperature']
-            humid = env_data['humidity']
+            # Fetch metrics or mock them
 
             # Fetch metrics or mock them
             latest_metric = user_profile.metrics.first()
@@ -159,13 +155,9 @@ def dashboard(request):
              raise Exception("No profile")
 
     except Exception as e:
-        # Fallback if anything fails
-        print(f"Dashboard Error: {e}")
-        user_name = request.user.username if request.user.is_authenticated else 'User'
-        city = getattr(request, 'GET', {}).get('city', 'Unknown Location')
-        aqi = 50
-        temp = 25
-        humid = 50
+        # Fallback if anything fails (User has no profile, models fail, etc)
+        # We explicitly preserve the `aqi`, `temp`, and `humid` variables we fetched above!
+        print(f"Dashboard User Profile Error/Warning: {e}")
         heart_rate = spo2 = steps = sleep = systolic_bp = diastolic_bp = temperature_celsius = ""
         has_vitals = False
         risk_heart = risk_respiratory = risk_hypertension = risk_alzheimers = risk_immunity = risk_sleep_apnea = ""
@@ -174,6 +166,13 @@ def dashboard(request):
         'user_name': user_name,
         'city': city,
         'aqi': aqi,
+        'india_aqi': india_aqi,
+        'aqi_source': aqi_source,
+        'aqi_index': aqi_index,
+        'aqi_category': get_aqi_category(int(aqi)).get('category', 'Unknown'),
+        'aqi_description': get_aqi_category(int(aqi)).get('description', ''),
+        'aqi_recommendation': get_aqi_category(int(aqi)).get('recommendation', ''),
+        'aqi_color': get_aqi_category(int(aqi)).get('color', '#10b981'),
         'temperature': temp,
         'humidity': humid,
         'heart_rate': heart_rate,
@@ -318,7 +317,7 @@ def city_heatmap(request):
             city = "New York (Fallback)"
 
     # Fetch Real API Data
-    env_data = fetch_live_environment_data(lat, lng)
+    env_data = fetch_live_environment_data(lat, lng, city_name=city)
     
     context = {
         'user_name': user_name,
@@ -599,6 +598,71 @@ def user_settings(request):
         'theme': 'dark'
     }
     return render(request, 'UrbanPulse/user_settings.html', {'user_name': user_name, 'settings': settings_data})
+
+@csrf_exempt
+@login_required(login_url='/UrbanPulse/login/')
+def get_aqi_by_city(request):
+    """
+    API Endpoint to fetch AQI information for a specific city using Gemini AI.
+    
+    Parameters:
+        city (GET/POST): City name to check AQI for
+        
+    Returns:
+        JSON with AQI data, health impacts, and recommendations
+    """
+    try:
+        city = request.GET.get('city') or (json.loads(request.body).get('city') if request.method == 'POST' else None)
+        
+        if not city:
+            return JsonResponse({'error': 'City name required'}, status=400)
+        
+        # Fetch AQI data from Gemini
+        aqi_data = check_aqi_with_gemini(city)
+        
+        if 'error' in aqi_data:
+            return JsonResponse(aqi_data, status=400)
+        
+        return JsonResponse(aqi_data, status=200)
+        
+    except Exception as e:
+        return JsonResponse({'error': f'Error fetching AQI data: {str(e)}'}, status=500)
+
+@csrf_exempt
+@login_required(login_url='/UrbanPulse/login/')
+def get_aqi_info(request):
+    """
+    API Endpoint to get AQI category information and health recommendations.
+    
+    Parameters:
+        aqi_value (GET/POST): Numeric AQI value (0-500)
+        
+    Returns:
+        JSON with AQI category, health description, color code, and recommendations
+    """
+    try:
+        aqi_value = request.GET.get('aqi_value') or (json.loads(request.body).get('aqi_value') if request.method == 'POST' else None)
+        
+        if aqi_value is None:
+            return JsonResponse({'error': 'AQI value required'}, status=400)
+        
+        try:
+            aqi_value = int(aqi_value)
+        except ValueError:
+            return JsonResponse({'error': 'AQI value must be numeric'}, status=400)
+        
+        # Get category information
+        category_info = get_aqi_category(aqi_value)
+        
+        return JsonResponse({
+            'aqi_value': aqi_value,
+            **category_info
+        }, status=200)
+        
+    except Exception as e:
+        return JsonResponse({'error': f'Error processing AQI data: {str(e)}'}, status=500)
+
+
 
 def user_register(request):
     if request.method == 'POST':

@@ -183,7 +183,20 @@
                         <span class="small-val">AQI</span>
                     </div>
                 </div>
-                <p>Unhealthy for Sensitive Groups</p>
+                <p>{{ aqi_category }}</p>
+                {% if aqi_description %}
+                    <p style="margin-top: 6px; font-size: 0.85rem; color: rgba(255,255,255,0.75);">{{ aqi_description }}</p>
+                {% endif %}
+                {% if india_aqi %}
+                    <p style="margin-top: 10px; font-size: 0.85rem; color: rgba(255,255,255,0.85);">
+                        India AQI (CPCB est.): <strong>{{ india_aqi }}</strong>
+                    </p>
+                {% endif %}
+                {% if aqi_source %}
+                    <p style="margin-top: 6px; font-size: 0.75rem; color: rgba(255,255,255,0.55);">
+                        Source: {{ aqi_source }}{% if aqi_index %} ({{ aqi_index }}){% endif %}
+                    </p>
+                {% endif %}
             </div>
             
             <div class="env-stat-box normal-temp">

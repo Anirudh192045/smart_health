@@ -322,8 +322,7 @@
             if (mapCircle) map.removeLayer(mapCircle);
 
             // Determine heat color based on template AQI or defaults
-            const currentAqiStr = "{{ aqi|default:50 }}";
-            const currentAqi = parseFloat(currentAqiStr) || 50;
+            const currentAqi = {{ aqi|default:50 }};
             let heatColor = '#10b981'; // Good
             if (currentAqi > 150) heatColor = '#ef4444'; // Danger
             else if (currentAqi > 100) heatColor = '#f97316'; // Unhealthy for Sensitive
@@ -358,7 +357,7 @@
         }
 
         if (!hasSearchParams && "geolocation" in navigator) {
-            // Fetch true GPS location and reload the dashboard to get accurate Open-Meteo data
+            // Fetch true GPS location and reload the page to get accurate AQI data
             navigator.geolocation.getCurrentPosition(
                 (position) => {
                     const lat = position.coords.latitude;
@@ -420,13 +419,15 @@
                 statusEl.style.color = "var(--text-muted)";
                 statusEl.style.background = "rgba(255,255,255,0.1)";
 
-                // Geocode the country
-                fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(country)}&count=1&format=json`)
+                // Geocode the country (Nominatim)
+                fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(country)}&format=json&limit=1`, {
+                    headers: { 'Accept': 'application/json' }
+                })
                     .then(response => response.json())
                     .then(data => {
-                        if (data.results && data.results.length > 0) {
-                            const result = data.results[0];
-                            window.location.href = window.location.pathname + `?lat=${result.latitude}&lng=${result.longitude}&city=${encodeURIComponent(country)}`;
+                        if (data && data.length > 0) {
+                            const result = data[0];
+                            window.location.href = window.location.pathname + `?lat=${result.lat}&lng=${result.lon}&city=${encodeURIComponent(country)}`;
                         } else {
                             statusEl.textContent = "Not Found";
                             statusEl.style.color = "white";
